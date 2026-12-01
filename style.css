@@ -87,10 +87,32 @@ footer a { color: inherit; }
 #over .ink { stroke: rgba(214, 50, 30, .45); stroke-width: 4; }
 #model.hidden { visibility: hidden; }
 
-#tools, #judge { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; }
-#count2 { font-size: 14px; min-width: 6em; }
-#judge { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; bottom: max(66px, calc(env(safe-area-inset-bottom) + 62px)); background: #fff; border: 2px solid #b5542f; border-radius: 12px; padding: 8px 12px; box-shadow: 0 4px 16px #0002; z-index: 2; }
-#judge[hidden] { display: none; }
+#tools { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; }
+#tools button { padding: 0 12px; white-space: nowrap; }
+#tools label { white-space: nowrap; }
+#count2 { font-size: 14px; min-width: 5.5em; white-space: nowrap; }
+#grade { background: #b5542f; border-color: #b5542f; color: #fff; font-weight: bold; }
+#grade:active { background: #96421f; }
+#over text { font-size: 5px; font-weight: bold; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 1.6; }
+#over text.good { fill: #23803f; }
+#over text.near { fill: #d17b00; }
+#over text.bad { fill: #c62828; }
+
+/* 採点結果 */
+#info[hidden], #result[hidden] { display: none; }
+#result { display: flex; flex-direction: column; gap: 8px; background: #fff; border: 2px solid #b5542f; border-radius: 12px; padding: 10px 12px; flex: 1; min-height: 190px; overflow: hidden; }
+.total { display: flex; align-items: baseline; gap: 6px; }
+.total b { font-size: 40px; color: #b5542f; line-height: 1; }
+.total em { font-style: normal; font-weight: bold; margin-left: 10px; font-size: 18px; }
+#bars div { display: grid; grid-template-columns: 7.5em 1fr 4em; align-items: center; gap: 8px; font-size: 13px; }
+#bars span:last-child { text-align: right; }
+#bars meter { width: 100%; height: 12px; }
+.key { font-size: 11px; color: #6d665a; }
+.key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 3px 0 6px; }
+.key .good { background: #23803f; }
+.key .near { background: #d17b00; }
+.key .bad { background: #c62828; }
+#notes { flex: 1; min-height: 60px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-left: 1.2em; font-size: 14px; line-height: 1.6; }
 
 dialog { margin: auto; width: min(94vw, 1000px); max-height: 92dvh; border: none; border-radius: 16px; padding: 16px; background: #f6f1e7; color: inherit; }
 dialog::backdrop { background: #0006; }
@@ -107,4 +129,12 @@ dialog h2 { font-size: 18px; flex: 1; }
 #rotate { display: none; }
 @media (orientation: portrait) {
   #rotate { display: flex; position: fixed; inset: 0; z-index: 10; background: #f6f1e7; align-items: center; justify-content: center; font-size: 22px; }
+}
+
+/* 幅のせまい iPad(横向き)では、道具の列をつめる */
+@media (orientation: landscape) and (max-width: 1100px) {
+  #tools { gap: 5px; }
+  #tools button { padding: 0 7px; font-size: 14px; }
+  #tools label { font-size: 12px; gap: 3px; }
+  #count2 { font-size: 12px; min-width: 4.5em; }
 }

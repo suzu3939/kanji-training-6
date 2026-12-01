@@ -45,6 +45,13 @@
       </dl>
     </div>
 
+    <div id="result" hidden aria-live="polite">
+      <div class="total"><b id="total"></b><span>点</span><em id="verdict"></em></div>
+      <div id="bars"></div>
+      <p class="key"><i class="good"></i>よい <i class="near"></i>おしい <i class="bad"></i>直そう<br>右のマスの数字は、手本の何画目かを表します。</p>
+      <ul id="notes"></ul>
+    </div>
+
     <div class="row nav">
       <button id="prev">← 前の字</button>
       <button id="next">次の字 →</button>
@@ -68,13 +75,9 @@
       <button id="undo">↩ 一つもどす</button>
       <button id="clear">ぜんぶ消す</button>
       <button id="check">手本を重ねる</button>
+      <button id="grade">採点する</button>
       <label><input type="checkbox" id="finger"> 指でも書く</label>
       <span id="count2"></span>
-    </div>
-    <div id="judge" hidden>
-      <span>手本とくらべて、どうだった?</span>
-      <button data-result="ok">○ 書けた</button>
-      <button data-result="ng">△ もう一度</button>
     </div>
   </section>
 </div>
@@ -82,7 +85,7 @@
 <dialog id="list">
   <div class="row">
     <h2>前期の漢字 一覧</h2>
-    <span class="legend"><i class="ok"></i>テストで書けた <i class="ng"></i>もう一度</span>
+    <span class="legend"><i class="ok"></i>テストで80点以上 <i class="ng"></i>80点未満</span>
     <button id="reset">記録を消す</button>
     <button id="closeList">閉じる</button>
   </div>
@@ -93,6 +96,7 @@
 
 <script src="strokes.js"></script>
 <script src="kanji.js"></script>
+<script src="score.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
