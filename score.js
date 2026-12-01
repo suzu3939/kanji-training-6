@@ -3,8 +3,15 @@
 (function () {
   "use strict";
   var N = 32;                  // 1画を同じ間かくの32点にそろえて比べる
-  var PASS = 80;               // 合格点
-  var POINTS = { shape: 50, order: 25, direction: 15, balance: 10 };
+  // 合格の基準(0〜1。大きくするほど厳しい)
+  var LIMIT = {
+    correct: 0.6,        // 「漢字が合っている」: 画の形の平均
+    wrongStroke: 0.3,    // これより点が低い画は「別の形の画」とみなす
+    strokesPerMiss: 12,  // 別の形の画は、この画数につき1画まで許す(11画以下は0)
+    shapeAverage: 0.75,  // 「形がよい」: 画の形の平均
+    shapeWorst: 0.4,     // 「形がよい」: いちばん形がくずれた画
+    balance: 0.55        // 「形がよい」: 字の大きさ・位置・縦横の比
+  };
   var NO_MATCH = 0.25;         // これより離れた線は、どの画にも当てはまらないとみなす
 
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -191,11 +198,6 @@
     return best.reduce(function (a, b) { return b.length > a.length ? b : a; }, []);
   }
 
-  // まちがえた画の数だけ引く。画数の多い字でも、1か所で each 点以上は下がる
-  function deduct(max, wrong, most, each) {
-    return Math.max(0, Math.round(max - wrong * Math.max(each, max / most)));
-  }
-
   function balance(user, ref) {
     var a = bounds(user), b = bounds(ref);
     var size = a.diag / b.diag || 0.001;
@@ -214,23 +216,26 @@
   }
 
   /**
+   * 1問は3点: 漢字が合っている / 書き順 / 形。
+   * 漢字が合っていないときは、書き順と形の点もつかない。
    * @param userStrokes 書いた線(書いた順) [[{x, y}]]
    * @param refStrokes  手本の画(正しい書き順) [[{x, y}]]
    */
-  function score(userStrokes, refStrokes) {
+  function judge(userStrokes, refStrokes) {
     // うっかり付いた小さな点は数えない。kept は元の線の番号
     var kept = [];
     userStrokes.forEach(function (s, i) { if (length(s) >= 0.012) kept.push(i); });
     var raw = kept.map(function (i) { return resample(userStrokes[i]); });
     var ref = refStrokes.map(resample);
     var result = {
-      total: 0, pass: false,
-      parts: { shape: 0, order: 0, direction: 0, balance: 0 },
-      count: { written: raw.length, expected: ref.length },
+      correct: false, order: false, shape: false, points: 0,
       strokes: [],             // 書いた線ごと: {index, ref(何画目か。なければ null), score}
       notes: []
     };
-    if (!raw.length) return result;
+    if (!raw.length) {
+      result.notes.push("書いていません。手本を見て、書き順を確かめましょう");
+      return result;
+    }
 
     var aligned = alignByBounds(raw, ref);
     var pairs = match(aligned, ref);
@@ -238,21 +243,22 @@
       aligned = alignByPairs(raw, ref, pairs);
       pairs = match(aligned, ref);
     }
-    var most = Math.max(raw.length, ref.length);
     var ordered = inOrder(pairs.map(function (m) { return m.r; }));
 
-    var shapeSum = 0, rightWay = 0, strokeNotes = [], orderNotes = [], directionNotes = [];
+    var sum = 0, worst = 1, different = 0, strokeNotes = [], orderNotes = [], directionNotes = [];
     var byUser = {};
     pairs.forEach(function (m, k) {
-      var u = aligned[m.u], reversed = isReversed(u, ref[m.r]);
-      if (reversed) {
+      var u = aligned[m.u];
+      if (isReversed(u, ref[m.r])) {
         u = u.slice().reverse();
         directionNotes.push({ r: m.r, text: (m.r + 1) + "画目: 書く向きが逆です" });
-      } else rightWay++;
+      }
       var judged = judgeStroke(u, ref[m.r]);
-      shapeSum += judged.score;
+      sum += judged.score;
+      worst = Math.min(worst, judged.score);
+      if (judged.score < LIMIT.wrongStroke) different++;
       byUser[m.u] = { ref: m.r, score: judged.score };
-      if (judged.notes.length) strokeNotes.push({ r: m.r, score: judged.score, text: (m.r + 1) + "画目: " + judged.notes.join("。") });
+      if (judged.notes.length) strokeNotes.push({ score: judged.score, text: (m.r + 1) + "画目: " + judged.notes.join("。") });
       if (ordered.indexOf(k) === -1) {
         orderNotes.push({ r: m.r, text: (m.r + 1) + "画目の線を、" + (m.u + 1) + "番目に書いています" });
       }
@@ -262,38 +268,33 @@
       result.strokes.push({ index: kept[i], ref: hit ? hit.ref : null, score: hit ? hit.score : 0 });
     });
 
-    var whole = balance(raw, ref);
-    var parts = result.parts;
-    parts.shape = Math.round(POINTS.shape * shapeSum / most);
-    parts.order = deduct(POINTS.order, most - ordered.length, most, 6);
-    parts.direction = deduct(POINTS.direction, most - rightWay, most, 4);
-    // 手本と当てはまらない線には、バランスの点もつけない
-    parts.balance = Math.round(POINTS.balance * whole.score * pairs.length / most);
-    result.total = parts.shape + parts.order + parts.direction + parts.balance;
+    var average = sum / ref.length;
+    var sameCount = raw.length === ref.length;
+    result.correct = sameCount && pairs.length === ref.length && average >= LIMIT.correct &&
+      different <= Math.floor(ref.length / LIMIT.strokesPerMiss);
+    if (!result.correct) {
+      if (!sameCount) result.notes.push("画数がちがいます(手本は" + ref.length + "画、書いた線は" + raw.length + "本)");
+      result.notes.push("手本の漢字と形が合っていません。手本と見くらべましょう");
+      return result;
+    }
 
-    var notes = result.notes;
-    if (raw.length !== ref.length) {
-      notes.push("画数がちがいます(手本は" + ref.length + "画、書いた線は" + raw.length + "本)");
-      result.total = Math.min(result.total, PASS - 1);
-    }
-    var missing = ref.map(function (s, j) { return j; }).filter(function (j) {
-      return !pairs.some(function (m) { return m.r === j; });
-    });
-    if (missing.length) {
-      notes.push("見つからない画: " + missing.map(function (j) { return (j + 1) + "画目"; }).join("、"));
-      result.total = Math.min(result.total, PASS - 1);
-    }
+    var whole = balance(raw, ref);
+    result.order = ordered.length === ref.length && !directionNotes.length;
+    result.shape = average >= LIMIT.shapeAverage && worst >= LIMIT.shapeWorst && whole.score >= LIMIT.balance;
+    result.points = 1 + (result.order ? 1 : 0) + (result.shape ? 1 : 0);
+
     function byRef(a, b) { return a.r - b.r; }
     function text(n) { return n.text; }
-    result.notes = notes.concat(
+    result.notes = [].concat(
       orderNotes.sort(byRef).map(text),
       directionNotes.sort(byRef).map(text),
       whole.notes,
       strokeNotes.sort(function (a, b) { return a.score - b.score; }).map(text)
     );
-    result.pass = result.total >= PASS;
+    // 形の点がつかないのに理由がないときの説明
+    if (!result.shape && !whole.notes.length && !strokeNotes.length) result.notes.push("全体の形を、手本と見くらべましょう");
     return result;
   }
 
-  window.KanjiScore = { score: score, points: POINTS, pass: PASS };
+  window.KanjiScore = { judge: judge };
 })();

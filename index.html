@@ -4,59 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="漢字トレーニング">
-<title>6年生 漢字トレーニング(前期)</title>
+<meta name="apple-mobile-web-app-title" content="漢字テスト">
+<title>6年生 漢字テスト(前期)</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
+
+<main id="start">
+  <h1>6年 漢字テスト<small>前期</small></h1>
+  <p>読みを見て、空らんに入る漢字を書こう。<br>1回10問です。1問につき、<b>漢字</b>・<b>書き順</b>・<b>形</b>が1点ずつで、30点まんてんです。</p>
+  <button id="random" class="primary">おまかせ10問</button>
+  <div id="sets"></div>
+  <p class="note">第10回には、前の回の復習が4問入ります。</p>
+  <footer>書き順データ: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel(CC BY-SA 3.0)</footer>
+</main>
+
+<div id="app" hidden>
   <section id="left">
     <header>
-      <h1>6年 漢字トレーニング<small>前期</small></h1>
-      <button id="openList">一覧</button>
+      <h1 id="title"></h1>
+      <button id="quit">回を選ぶ</button>
     </header>
 
-    <div class="row">
-      <select id="lesson" aria-label="回を選ぶ"></select>
-      <span id="position"></span>
-    </div>
-    <div id="chips"></div>
-
-    <div class="segment" id="modes">
-      <button data-mode="trace">① なぞる</button>
-      <button data-mode="copy">② 見て書く</button>
-      <button data-mode="test">③ テスト</button>
-    </div>
-
-    <p id="sentence"></p>
-
-    <div id="info">
-      <div id="modelBox">
-        <svg id="model" viewBox="0 0 109 109" role="img" aria-label="手本"></svg>
-        <div class="row">
-          <button id="play">▶ 書き順</button>
-          <label><input type="checkbox" id="showNumbers"> 番号</label>
-        </div>
+    <div id="testPanel">
+      <div id="chips"></div>
+      <p id="number"></p>
+      <p id="sentence"></p>
+      <p class="hint">空らんに入る漢字を、右のマスに書こう。</p>
+      <div class="row nav">
+        <button id="prev">← 前の問題</button>
+        <button id="next">次の問題 →</button>
       </div>
-      <dl>
-        <dt>音</dt><dd id="on"></dd>
-        <dt>訓</dt><dd id="kun"></dd>
-        <dt>画数</dt><dd id="count"></dd>
-      </dl>
+      <button id="finish" class="primary">答え合わせ(採点する)</button>
     </div>
 
-    <div id="result" hidden aria-live="polite">
-      <div class="total"><b id="total"></b><span>点</span><em id="verdict"></em></div>
-      <div id="bars"></div>
-      <p class="key"><i class="good"></i>よい <i class="near"></i>おしい <i class="bad"></i>直そう<br>右のマスの数字は、手本の何画目かを表します。</p>
-      <ul id="notes"></ul>
+    <div id="resultPanel" hidden>
+      <div class="total"><b id="total"></b><span>/ 30点</span><em id="verdict"></em></div>
+      <p id="breakdown"></p>
+      <div id="cards"></div>
+      <div id="detail" aria-live="polite">
+        <p id="answer"></p>
+        <ul id="notes"></ul>
+      </div>
+      <button id="again">同じ10問をもう一度</button>
     </div>
-
-    <div class="row nav">
-      <button id="prev">← 前の字</button>
-      <button id="next">次の字 →</button>
-    </div>
-    <footer>書き順データ: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel(CC BY-SA 3.0)</footer>
   </section>
 
   <section id="right">
@@ -66,31 +57,22 @@
           <line x1="54.5" y1="0" x2="54.5" y2="109"/>
           <line x1="0" y1="54.5" x2="109" y2="54.5"/>
         </svg>
-        <svg id="under" viewBox="0 0 109 109" aria-hidden="true"></svg>
         <canvas id="canvas" aria-label="書くマス"></canvas>
         <svg id="over" viewBox="0 0 109 109" aria-hidden="true"></svg>
       </div>
     </div>
-    <div id="tools">
+    <div id="writeTools" class="tools">
       <button id="undo">↩ 一つもどす</button>
       <button id="clear">ぜんぶ消す</button>
-      <button id="check">手本を重ねる</button>
-      <button id="grade">採点する</button>
       <label><input type="checkbox" id="finger"> 指でも書く</label>
-      <span id="count2"></span>
+    </div>
+    <div id="reviewTools" class="tools" hidden>
+      <button id="play">▶ 書き順を見る</button>
+      <button id="compare">手本をかくす</button>
+      <span class="key"><i class="good"></i>よい <i class="near"></i>おしい <i class="bad"></i>直そう(数字は何画目か)</span>
     </div>
   </section>
 </div>
-
-<dialog id="list">
-  <div class="row">
-    <h2>前期の漢字 一覧</h2>
-    <span class="legend"><i class="ok"></i>テストで80点以上 <i class="ng"></i>80点未満</span>
-    <button id="reset">記録を消す</button>
-    <button id="closeList">閉じる</button>
-  </div>
-  <div id="grid"></div>
-</dialog>
 
 <div id="rotate">iPadを横向きにしてください ↻</div>
 
